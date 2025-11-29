@@ -1,0 +1,75 @@
+import React, { useEffect, useRef } from 'react';
+import { AudioVisualizerProps } from '../types';
+
+const Visualizer: React.FC<AudioVisualizerProps> = ({ isPlaying, volume, isListening }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animationId: number;
+    let time = 0;
+
+    const render = () => {
+      time += 0.05;
+      // Clear with transparency
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      
+      // Base radius
+      const baseRadius = 60;
+      
+      // Dynamic radius based on volume
+      // If the AI is speaking (isPlaying), allow larger fluctuations
+      // If listening, smaller pulsing
+      const amplitude = isPlaying ? 50 : (isListening ? 10 : 2); 
+      const currentVolume = isPlaying || isListening ? Math.max(0.1, volume) : 0.1;
+      
+      const radius = baseRadius + (currentVolume * amplitude) + (Math.sin(time) * 5);
+
+      // Create gradient
+      const gradient = ctx.createRadialGradient(centerX, centerY, baseRadius * 0.5, centerX, centerY, radius + 20);
+      
+      if (isPlaying) {
+        gradient.addColorStop(0, 'rgba(193, 154, 107, 0.9)'); // Gold/Bronze center
+        gradient.addColorStop(1, 'rgba(193, 154, 107, 0.0)'); 
+      } else if (isListening) {
+         gradient.addColorStop(0, 'rgba(100, 116, 139, 0.9)'); // Slate blue listening
+         gradient.addColorStop(1, 'rgba(100, 116, 139, 0.0)');
+      } else {
+        gradient.addColorStop(0, 'rgba(200, 200, 200, 0.5)'); // Idle grey
+        gradient.addColorStop(1, 'rgba(200, 200, 200, 0.0)');
+      }
+
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner solid circle
+      ctx.beginPath();
+      ctx.fillStyle = isPlaying ? '#C19A6B' : (isListening ? '#64748b' : '#e2e8f0');
+      ctx.arc(centerX, centerY, baseRadius * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      animationId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => cancelAnimationFrame(animationId);
+  }, [isPlaying, volume, isListening]);
+
+  return (
+    <div className="relative flex justify-center items-center w-64 h-64">
+       <canvas ref={canvasRef} width={300} height={300} className="w-full h-full" />
+    </div>
+  );
+};
+
+export default Visualizer;

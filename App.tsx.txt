@@ -1,0 +1,12 @@
+import React from 'react';
+import ReceptionistInterface from './components/ReceptionistInterface';
+
+function App() {
+  return (
+    <div className="min-h-screen bg-[#f8f5f2] text-stone-800 font-sans">
+      <ReceptionistInterface />
+    </div>
+  );
+}
+
+export default App;
